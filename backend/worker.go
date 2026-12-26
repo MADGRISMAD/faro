@@ -43,7 +43,7 @@ func (a *App) claim(ctx context.Context) (*WorkItem, error) {
 		j.Reserve = imageReserve
 	}
 	var result sql.Result
-	result, e = tx.ExecContext(ctx, `UPDATE tenants SET reserved_microusd=reserved_microusd+$1 WHERE id=$2 AND budget_microusd-spent_microusd-reserved_microusd>=$1`, j.Reserve, j.Tenant)
+	result, e = tx.ExecContext(ctx, `UPDATE tenants SET reserved_microusd=reserved_microusd+$1 WHERE id=$2 AND COALESCE(budget_microusd-spent_microusd-reserved_microusd>=$1,true)`, j.Reserve, j.Tenant)
 	if e != nil {
 		return nil, e
 	}

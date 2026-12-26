@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"database/sql"
 	"encoding/json"
 	"errors"
@@ -194,12 +195,18 @@ type generationInput struct {
 	Keyword  *string `json:"keyword"`
 }
 
+// unlimited: cuenta sin tope de IA (budget_microusd NULL); tampoco lleva límite de generaciones por hora.
+func (a *App) unlimited(ctx context.Context, tenant string) bool {
+	var free bool
+	return a.DB.QueryRowContext(ctx, `SELECT budget_microusd IS NULL FROM tenants WHERE id=$1`, tenant).Scan(&free) == nil && free
+}
+
 func (a *App) generate(w http.ResponseWriter, r *http.Request) {
 	_, t, ok := a.auth(w, r, true)
 	if !ok {
 		return
 	}
-	if !a.Limiter.Allow("generate:"+t, 10, time.Hour) {
+	if !a.unlimited(r.Context(), t) && !a.Limiter.Allow("generate:"+t, 10, time.Hour) {
 		fail(w, 429, "Demasiadas generaciones. Intenta más tarde.")
 		return
 	}
@@ -231,7 +238,7 @@ func (a *App) generate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var available bool
-	e = a.DB.QueryRowContext(r.Context(), `SELECT budget_microusd-spent_microusd-reserved_microusd>0 FROM tenants WHERE id=$1`, t).Scan(&available)
+	e = a.DB.QueryRowContext(r.Context(), `SELECT COALESCE(budget_microusd-spent_microusd-reserved_microusd>0,true) FROM tenants WHERE id=$1`, t).Scan(&available)
 	if e != nil {
 		dbError(w, e)
 		return

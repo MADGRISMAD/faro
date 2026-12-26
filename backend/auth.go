@@ -219,7 +219,8 @@ func (a *App) me(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	var budget, spent, reserved int64
+	var budget *int64 // nil = sin tope
+	var spent, reserved int64
 	var email string
 	e := a.DB.QueryRowContext(r.Context(), `SELECT t.budget_microusd,t.spent_microusd,t.reserved_microusd,u.email FROM tenants t,users u WHERE t.id=$1 AND u.id=$2`, tenant, user).Scan(&budget, &spent, &reserved, &email)
 	if e != nil {

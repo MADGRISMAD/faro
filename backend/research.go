@@ -516,7 +516,7 @@ func (a *App) autopilotTick(ctx context.Context) error {
 			continue
 		}
 		var ok bool
-		if e = a.DB.QueryRowContext(ctx, `SELECT budget_microusd-spent_microusd-reserved_microusd>=$1 FROM tenants WHERE id=$2`, reserveAmount(a.Config), d.tenant).Scan(&ok); e != nil || !ok {
+		if e = a.DB.QueryRowContext(ctx, `SELECT COALESCE(budget_microusd-spent_microusd-reserved_microusd>=$1,true) FROM tenants WHERE id=$2`, reserveAmount(a.Config), d.tenant).Scan(&ok); e != nil || !ok {
 			continue // sin presupuesto no se encola nada
 		}
 		for _, t := range a.rankTopics(ctx, p.Topics) {
@@ -551,7 +551,7 @@ func (a *App) analyzeSite(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if !a.Limiter.Allow("analyze:"+t, 6, time.Hour) {
+	if !a.unlimited(r.Context(), t) && !a.Limiter.Allow("analyze:"+t, 6, time.Hour) {
 		fail(w, 429, "Demasiados sitios en poco tiempo. Intenta más tarde.")
 		return
 	}
@@ -567,7 +567,7 @@ func (a *App) analyzeSite(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var avail bool
-	if e = a.DB.QueryRowContext(r.Context(), `SELECT budget_microusd-spent_microusd-reserved_microusd>=$1 FROM tenants WHERE id=$2`, reserveAmount(a.Config), t).Scan(&avail); e != nil {
+	if e = a.DB.QueryRowContext(r.Context(), `SELECT COALESCE(budget_microusd-spent_microusd-reserved_microusd>=$1,true) FROM tenants WHERE id=$2`, reserveAmount(a.Config), t).Scan(&avail); e != nil {
 		dbError(w, e)
 		return
 	}
@@ -1001,7 +1001,7 @@ func (a *App) confirmBrand(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var enough bool
-	if e = tx.QueryRowContext(r.Context(), `SELECT budget_microusd-spent_microusd-reserved_microusd>=$1 FROM tenants WHERE id=$2`, reserveAmount(a.Config), t).Scan(&enough); e != nil {
+	if e = tx.QueryRowContext(r.Context(), `SELECT COALESCE(budget_microusd-spent_microusd-reserved_microusd>=$1,true) FROM tenants WHERE id=$2`, reserveAmount(a.Config), t).Scan(&enough); e != nil {
 		dbError(w, e)
 		return
 	}

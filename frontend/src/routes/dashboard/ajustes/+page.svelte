@@ -26,7 +26,7 @@
 		}
 	}
 	$: site = $sites.find((s) => s.id === $siteId);
-	$: left = $user ? ($user.budget_microusd - $user.spent_microusd - $user.reserved_microusd) / 1e6 : 0;
+	$: left = $user?.budget_microusd != null ? ($user.budget_microusd - $user.spent_microusd - $user.reserved_microusd) / 1e6 : 0;
 	async function removeSite() {
 		if (!site) return;
 		removing = true;
@@ -100,7 +100,7 @@
 <Card.Root>
 	<Card.Header>
 		<Card.Title>Uso de IA</Card.Title>
-		<Card.Description>Crédito disponible: <b class="text-foreground">US${left.toFixed(2)}</b> · consumido: US${($user?.spent_microusd / 1e6 || 0).toFixed(3)}. Cada artículo con su imagen cuesta alrededor de US$0.05.</Card.Description>
+		<Card.Description>{#if $user && $user.budget_microusd == null}<b class="text-foreground">Sin límite</b>{:else}Crédito disponible: <b class="text-foreground">US${left.toFixed(2)}</b>{/if} · consumido: US${($user?.spent_microusd / 1e6 || 0).toFixed(3)}. Cada artículo con su imagen cuesta alrededor de US$0.05.</Card.Description>
 	</Card.Header>
 </Card.Root>
 
