@@ -2,6 +2,7 @@
 	import '@fontsource-variable/nunito';
 	import { onMount } from 'svelte';
 	import { api } from '#lib/api';
+	import Marca from '../lib/Marca.svelte';
 
 	// Si ya hay una sesión abierta, los botones llevan directo al panel en lugar de pedir otra vez los datos.
 	let signedIn = false;
@@ -47,16 +48,6 @@
 	<link rel="preload" as="image" href="/portada/cruzado.webp" fetchpriority="high" />
 </svelte:head>
 
-{#snippet marca()}
-	<svg viewBox="8 13 48 45" aria-hidden="true">
-		<path d="M23 20 7 14v13l16-3Z M41 20l16-6v13l-16-3Z" opacity=".5" />
-		<rect x="26.5" y="15" width="11" height="9" rx="2.5" />
-		<path d="M27 25.500h10l1.200 9H25.800Z M25.300 38h13.400l1.500 12H23.800Z" />
-		<rect x="20" y="52" width="24" height="5" rx="2.5" />
-	</svg>
-	<span>Faro <small>by Hyperion</small></span>
-{/snippet}
-
 <!-- El campo lleva la dirección al panel (?sitio=), donde se crea la cuenta y se analiza. Funciona sin JavaScript. -->
 {#snippet campo(id: string)}
 	<form class="campo" action="/dashboard" method="get">
@@ -69,7 +60,7 @@
 <div class="faro">
 	<div class="hero">
 		<header>
-			<a class="marca" href="/" aria-label="Faro by Hyperion, inicio">{@render marca()}</a>
+			<a class="marca" href="/" aria-label="Faro by Hyperion, inicio"><Marca /></a>
 			<nav aria-label="Secciones">
 				<a href="#publicado">Lo que ya publicó</a>
 				<a href="#como">Cómo funciona</a>
@@ -151,7 +142,7 @@
 			{@render campo('sitio-pie')}
 		</div>
 		<div class="pie">
-			<a class="marca" href="/" aria-label="Faro by Hyperion, inicio">{@render marca()}</a>
+			<a class="marca" href="/" aria-label="Faro by Hyperion, inicio"><Marca /></a>
 			<span>© 2026 <a href="https://www.hyperionmkt.com/">Hyperion Software</a>, Tijuana, México</span>
 			<nav aria-label="Legal"><a href="https://www.hyperionmkt.com/faro/privacidad">Privacidad</a><a href="https://www.hyperionmkt.com/faro/terminos">Condiciones</a></nav>
 		</div>
@@ -176,8 +167,8 @@
 	.hero { min-height: 100svh; display: flex; flex-direction: column; background: var(--rosa); color: #fff; padding: 0 var(--orilla) 1.75rem; }
 	header { display: flex; align-items: center; gap: 2rem; height: 5.5rem; flex: none; font-size: 1.0625rem; font-weight: 800; }
 	.marca { display: flex; align-items: center; gap: .6rem; font-size: 1.875rem; font-weight: 1000; letter-spacing: -.04em; white-space: nowrap; }
-	.marca svg { width: 2.4rem; fill: currentColor; }
-	.marca small { font-size: .875rem; font-weight: 800; letter-spacing: 0; }
+	.marca :global(svg) { width: 2.4rem; }
+	.marca :global(small) { font-size: .875rem; font-weight: 800; letter-spacing: 0; }
 	header nav { display: flex; gap: 2rem; margin-left: auto; }
 	header nav a, .pie a:not(.marca) { text-decoration: underline transparent 3px; text-underline-offset: .35em; transition: text-decoration-color .2s; }
 	header nav a:hover, .pie a:hover { text-decoration-color: currentColor; }
@@ -297,7 +288,7 @@
 		.campo button:hover { background: var(--tinta); }
 	}
 
-	@media (max-width: 359px) { header .marca small { display: none; } }
+	@media (max-width: 359px) { header .marca :global(small) { display: none; } }
 	@media (min-width: 900px) and (max-height: 760px) { header { height: 4.5rem; } .hero .campo { height: 5.4rem; } .hero .mostrador img { width: 74svh; } .oferta { margin-top: 1.8rem; } }
 
 	@media (prefers-reduced-motion: no-preference) {

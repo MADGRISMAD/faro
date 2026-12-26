@@ -1,5 +1,4 @@
 <script lang="ts">
-	import * as Card from '$lib/components/ui/card/index.js';
 	import * as Alert from '$lib/components/ui/alert/index.js';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import { Input } from '$lib/components/ui/input/index.js';
@@ -56,64 +55,45 @@
 	}
 </script>
 
-<div>
-	<h1 class="text-2xl font-semibold tracking-tight">Ajustes</h1>
-	<p class="text-sm text-muted-foreground">Integraciones y preferencias de {site?.domain}</p>
-</div>
-{#if error}<Alert.Root variant="destructive" role="alert"><Alert.Description>{error}</Alert.Description></Alert.Root>{/if}
+<div class="titulo"><div><h1>Ajustes</h1><p>Lo de {site?.domain}.</p></div></div>
+{#if error}<Alert.Root variant="destructive"><Alert.Description>{error}</Alert.Description></Alert.Root>{/if}
 {#if notice}<Alert.Root role="status"><Alert.Description>{notice}</Alert.Description></Alert.Root>{/if}
 
-<Card.Root>
-	<Card.Header>
-		<Card.Title>Conexión con tu sitio</Card.Title>
-		<Card.Description>{$research?.connected ? 'Tu blog está conectado a tu dominio.' : 'Tu blog aún no está en tu dominio.'} <a class="underline" href="/dashboard/conectar">Ver cómo conectarlo →</a></Card.Description>
-	</Card.Header>
-</Card.Root>
-
-<Card.Root>
-	<Card.Header>
-		<Card.Title>Dirección del blog</Card.Title>
-		<Card.Description>Si tu blog vive en otra ruta o subdominio, ajústalo aquí. Se usa en los enlaces, el sitemap y los datos para Google.</Card.Description>
-	</Card.Header>
-	<form onsubmit={(e) => { e.preventDefault(); (saveAddress)(); }}>
-		<Card.Content class="flex flex-col gap-4">
+<div class="ficha">
+	<div>
+		<h2>Ritmo</h2>
+		<div>
+			<div class="flex flex-wrap gap-2">
+				{#each [1, 2, 3, 5] as n}<Button variant={$research?.posts_per_week === n ? 'default' : 'secondary'} aria-pressed={$research?.posts_per_week === n} onclick={() => perWeek(n)}>{n} por semana</Button>{/each}
+			</div>
+			{#if saved}<p role="status" class="mt-4 font-extrabold">{saved}</p>{/if}
+			<p class="nota max-w-2xl">Un blog nuevo empieza con 1 por semana durante dos semanas; si ya tiene 5 o más artículos publicados, arranca directo. Nunca más de 5 por semana: un ritmo constante le sienta mejor a Google que publicar mucho de golpe.</p>
+		</div>
+	</div>
+	<div>
+		<h2>Dirección del blog</h2>
+		<form class="grid max-w-xl gap-4" onsubmit={(e) => { e.preventDefault(); saveAddress(); }}>
 			<div class="grid gap-2"><Label for="canonical">URL de tu sitio</Label><Input id="canonical" bind:value={canonical} required /></div>
 			<div class="grid gap-2"><Label for="prefix">Ruta del blog</Label><Input id="prefix" bind:value={prefix} required /></div>
-		</Card.Content>
-		<Card.Footer class="mt-6"><Button type="submit" variant="secondary">Guardar dirección</Button></Card.Footer>
-	</form>
-</Card.Root>
-
-<Card.Root>
-	<Card.Header>
-		<Card.Title>Ritmo de publicación</Card.Title>
-		<Card.Description>Un blog nuevo empieza con 1 por semana durante dos semanas; si ya tiene 5 o más artículos publicados, arranca directo. Nunca más de 5 por semana: un ritmo constante y moderado le sienta mejor a Google que publicar mucho de golpe.</Card.Description>
-	</Card.Header>
-	<Card.Content class="flex flex-col gap-4">
-		<div class="flex flex-wrap gap-2">
-			{#each [1, 2, 3, 5] as n}<Button size="sm" variant={$research?.posts_per_week === n ? 'default' : 'secondary'} onclick={() => perWeek(n)}>{n} por semana</Button>{/each}
-		</div>
-		{#if saved}<Alert.Root role="status"><Alert.Description>{saved}</Alert.Description></Alert.Root>{/if}
-	</Card.Content>
-</Card.Root>
-
-<Card.Root>
-	<Card.Header>
-		<Card.Title>Uso de IA</Card.Title>
-		<Card.Description>{#if $user && $user.budget_microusd == null}<b class="text-foreground">Sin límite</b>{:else}Crédito disponible: <b class="text-foreground">US${left.toFixed(2)}</b>{/if} · consumido: US${($user?.spent_microusd / 1e6 || 0).toFixed(3)}. Cada artículo con su imagen cuesta alrededor de US$0.05.</Card.Description>
-	</Card.Header>
-</Card.Root>
-
-<Card.Root>
-	<Card.Header>
-		<Card.Title class="text-destructive">Quitar este sitio</Card.Title>
-		<Card.Description>Se borran sus artículos, imágenes y planes. No se puede deshacer. Lo que ya gastaste en IA se conserva en tu consumo. El blog que tengas en tu dominio dejará de recibir datos.</Card.Description>
-	</Card.Header>
-	<form onsubmit={(e) => { e.preventDefault(); (removeSite)(); }}>
-		<Card.Content class="grid gap-2">
-			<Label for="confirm">Escribe <b>{site?.domain}</b> para confirmar</Label>
+			<p class="nota">Se usa en los enlaces, el sitemap y los datos para Google.</p>
+			<Button type="submit" variant="outline" class="justify-self-start">Guardar dirección</Button>
+		</form>
+	</div>
+	<div>
+		<h2>Conexión</h2>
+		<p>{$research?.connected ? 'Tu blog está conectado a tu dominio.' : 'Tu blog aún no está en tu dominio.'} <a class="enlace" href="/dashboard/conectar">{$research?.connected ? 'Ver la conexión' : 'Conectarlo'}</a></p>
+	</div>
+	<div>
+		<h2>Uso de IA</h2>
+		<p>{#if $user && $user.budget_microusd == null}<b>Sin límite.</b>{:else}Te quedan <b>US${left.toFixed(2)}</b> de crédito.{/if} Llevas US${($user?.spent_microusd / 1e6 || 0).toFixed(3)}. Cada artículo con su imagen cuesta alrededor de US$0.05.</p>
+	</div>
+	<div>
+		<h2>Quitar este sitio</h2>
+		<form class="grid max-w-xl gap-3" onsubmit={(e) => { e.preventDefault(); removeSite(); }}>
+			<p>Se borran sus artículos, imágenes y planes, y no se puede deshacer. El blog que tengas en tu dominio deja de recibir datos. Lo que ya gastaste en IA se conserva en tu consumo.</p>
+			<Label for="confirm"><span>Escribe <b>{site?.domain}</b> para confirmar</span></Label>
 			<Input id="confirm" bind:value={confirmText} autocomplete="off" autocapitalize="off" spellcheck={false} />
-		</Card.Content>
-		<Card.Footer class="mt-6"><Button type="submit" variant="destructive" disabled={removing || confirmText.trim().toLowerCase().replace(/^www\./, '') !== site?.domain}>{removing ? 'Quitando…' : 'Quitar este sitio'}</Button></Card.Footer>
-	</form>
-</Card.Root>
+			<Button type="submit" variant="destructive" class="justify-self-start" disabled={removing || confirmText.trim().toLowerCase().replace(/^www\./, '') !== site?.domain}>{removing ? 'Quitando…' : 'Quitar este sitio'}</Button>
+		</form>
+	</div>
+</div>

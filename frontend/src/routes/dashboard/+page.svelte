@@ -1,12 +1,8 @@
 <script lang="ts">
-	import * as Card from '$lib/components/ui/card/index.js';
 	import * as Alert from '$lib/components/ui/alert/index.js';
-	import * as Item from '$lib/components/ui/item/index.js';
 	import { Button } from '$lib/components/ui/button/index.js';
-	import { Badge } from '$lib/components/ui/badge/index.js';
 	import { Switch } from '$lib/components/ui/switch/index.js';
 	import { Spinner } from '$lib/components/ui/spinner/index.js';
-	import { Pencil, ChartLine, CalendarClock, ArrowRight } from '@lucide/svelte';
 	import { api } from '#lib/api';
 	import { research, calendar, articles, siteId, sites, refreshSite, intentName, shortDate } from '#lib/app';
 
@@ -25,7 +21,7 @@
 	$: mode = !r?.autopilot ? 'off' : r.auto_publish ? 'auto' : 'draft';
 
 	const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-	const longDate = (s: string) => cap(new Date(s).toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', ''));
+	const longDate = (s: string) => new Date(s).toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '');
 	const parts = (s: string) => {
 		const d = new Date(s);
 		return { dow: d.toLocaleDateString('es-MX', { weekday: 'short' }).replace('.', ''), day: d.getDate(), mon: d.toLocaleDateString('es-MX', { month: 'short' }).replace('.', '') };
@@ -88,136 +84,103 @@
 {#if working}
 	<Alert.Root role="status"><Spinner /><Alert.Description>Leyendo tu sitio, entendiendo tu negocio y eligiendo los primeros temas… tarda menos de un minuto.</Alert.Description></Alert.Root>
 {:else if r?.status === 'failed'}
-	<Alert.Root variant="destructive" role="alert"><Alert.Description>{r.error || 'No pude analizar el sitio.'}</Alert.Description></Alert.Root>
+	<Alert.Root variant="destructive"><Alert.Description>{r.error || 'No pude analizar el sitio.'}</Alert.Description></Alert.Root>
 {:else if r}
+	{#if error}<Alert.Root variant="destructive"><Alert.Description>{error}</Alert.Description></Alert.Root>{/if}
+
+	<section class="turno">
+		<div class="turno-alto">
+			<div>
+				<h1>{cal?.generating.length ? 'Estoy escribiendo.' : next ? `Tu próximo artículo sale el ${longDate(next.at)}.` : 'No hay nada programado.'}</h1>
+				<p>{#if mode === 'off'}El piloto automático está apagado: no escribo nada hasta que lo enciendas o crees un artículo.{:else}Escribo, ilustro y {mode === 'auto' ? 'publico' : 'dejo en borrador'} en {domain}. Tú solo revisas si quieres.{/if}</p>
+			</div>
+			<label class="piloto">
+				<span><b>Piloto automático</b>{mode === 'auto' ? 'Encendido, publica solo' : mode === 'draft' ? 'Encendido, deja borradores' : 'Apagado'}</span>
+				<Switch checked={r.autopilot} onCheckedChange={(v) => toggle(v)} aria-label="Piloto automático" />
+			</label>
+		</div>
+		<div class="turno-bajo">
+			<img class:trabajando={!!cal?.generating.length} src="/portada/cruzado.webp" width="760" height="428" alt="" />
+			<div class="turno-fila">
+				{#if cal?.generating.length}
+					<div><b>{cal.generating[0].title}</b>{r.images_pending ? 'Preparando su imagen…' : 'Redactando el artículo…'}</div><Spinner class="size-7" />
+				{:else if draft}
+					<div><b>{draft.title}</b>Borrador listo para que lo revises</div><Button href="/dashboard/articulos?abrir={draft.id}">Ver borrador</Button>
+				{:else if next}
+					<div><b>{next.title}</b>Para quien busca «{next.keyword}»</div><Button href="/dashboard/calendario">Ver calendario</Button>
+				{:else}
+					<div><b>{r.autopilot ? 'Planeo los próximos temas en cuanto termino cada artículo.' : 'Enciende el piloto automático y me pongo a escribir.'}</b></div><Button href="/dashboard/articulos">Escribir uno ahora</Button>
+				{/if}
+			</div>
+		</div>
+	</section>
+
 	{#if !r.connected}
-		<Alert.Root>
+		<Alert.Root role="status">
 			<Alert.Title>Tu blog ya funciona, pero aún no está en tu sitio.</Alert.Title>
-			<Alert.Description>Si abres {r.canonical_url}{r.blog_prefix} hoy verás un 404. <a class="underline" href="/dashboard/conectar">Conéctalo en 2 minutos</a>.</Alert.Description>
+			<Alert.Description>Si abres {r.canonical_url}{r.blog_prefix} hoy verás un 404. <a class="enlace" href="/dashboard/conectar">Conéctalo en 2 minutos</a></Alert.Description>
 		</Alert.Root>
 	{/if}
 	{#if r.research?.sensitive && !r.auto_publish}
-		<Alert.Root>
-			<Alert.Title>Sector sensible ({r.research.sensitive_reason || 'salud, legal o finanzas'}).</Alert.Title>
+		<Alert.Root role="status">
+			<Alert.Title>Tu sector es sensible ({r.research.sensitive_reason || 'salud, legal o finanzas'}).</Alert.Title>
 			<Alert.Description>Google pide experiencia y revisión de un profesional en estos temas, así que los artículos quedan en borrador hasta que los apruebes.</Alert.Description>
 		</Alert.Root>
 	{/if}
-	{#if error}<Alert.Root variant="destructive" role="alert"><Alert.Description>{error}</Alert.Description></Alert.Root>{/if}
 
-	<!-- Próxima publicación -->
-	<Card.Root>
-		<Card.Header>
-			<Badge variant="secondary" class="w-fit">{cal?.generating.length ? 'Escribiendo ahora' : 'Próxima publicación'}</Badge>
-			<Card.Title class="text-3xl"><h1>{cal?.generating.length ? 'La IA está escribiendo' : next ? longDate(next.at) : 'Sin publicaciones programadas'}</h1></Card.Title>
-			<Card.Description>{#if mode === 'off'}El piloto automático está apagado: nada se escribe hasta que lo enciendas o crees un artículo.{:else}La IA escribe, ilustra y {mode === 'auto' ? 'publica' : 'deja en borrador'} en {domain}. Tú solo revisas si quieres.{/if}</Card.Description>
-			<Card.Action>
-				<label class="flex cursor-pointer items-center gap-3 text-sm">
-					<span class="flex flex-col text-right"><b>Piloto automático</b><span class="text-xs text-muted-foreground">{mode === 'auto' ? 'Activo · publica solo' : mode === 'draft' ? 'Activo · deja borradores' : 'Apagado'}</span></span>
-					<Switch checked={r.autopilot} onCheckedChange={(v) => toggle(v)} aria-label="Piloto automático" />
-				</label>
-			</Card.Action>
-		</Card.Header>
-		<Card.Content>
-			{#if cal?.generating.length}
-				<Item.Root variant="outline">
-					<Item.Media variant="icon"><Spinner /></Item.Media>
-					<Item.Content><Item.Title>{cal.generating[0].title}</Item.Title><Item.Description>{r.images_pending ? 'Preparando su imagen…' : 'Redactando el artículo…'}</Item.Description></Item.Content>
-				</Item.Root>
-			{:else if draft}
-				<Item.Root variant="outline">
-					<Item.Media variant="icon"><Pencil /></Item.Media>
-					<Item.Content><Item.Title>{draft.title}</Item.Title><Item.Description>Borrador listo para revisar</Item.Description></Item.Content>
-					<Item.Actions><Button variant="secondary" size="sm" href="/dashboard/articulos?abrir={draft.id}">Ver borrador</Button></Item.Actions>
-				</Item.Root>
-			{:else if next}
-				<Item.Root variant="outline">
-					<Item.Media variant="icon"><CalendarClock /></Item.Media>
-					<Item.Content><Item.Title>{next.title}</Item.Title><Item.Description>{intentName[next.intent] || next.intent} · palabra clave: {next.keyword}</Item.Description></Item.Content>
-					<Item.Actions><Button variant="secondary" size="sm" href="/dashboard/calendario">Ver calendario</Button></Item.Actions>
-				</Item.Root>
-			{/if}
-		</Card.Content>
-	</Card.Root>
+	<p class="resumen">
+		Llevas <b>{published.length}</b> {published.length === 1 ? 'artículo publicado' : 'artículos publicados'}, <b>{drafts.length}</b> por revisar y <b>{upcoming.length}</b> {upcoming.length === 1 ? 'programado' : 'programados'}. {(r.effective_per_week ?? r.posts_per_week) === 1 ? 'Sale' : 'Salen'} <b>{r.effective_per_week ?? r.posts_per_week}</b> por semana{r.ramp_until && r.posts_per_week > 1 ? `, y ${r.posts_per_week} desde el ${shortDate(r.ramp_until)}` : ''}.
+	</p>
 
-	<!-- Cifras -->
-	<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-		<Card.Root><Card.Header><Card.Description>Publicados</Card.Description><Card.Title class="text-3xl">{published.length}</Card.Title></Card.Header><Card.Footer class="text-sm text-muted-foreground">En {domain}</Card.Footer></Card.Root>
-		<Card.Root><Card.Header><Card.Description>Por revisar</Card.Description><Card.Title class="text-3xl">{drafts.length}</Card.Title></Card.Header><Card.Footer class="text-sm text-muted-foreground">{drafts.length ? 'Esperan tu revisión' : 'Nada pendiente'}</Card.Footer></Card.Root>
-		<Card.Root><Card.Header><Card.Description>Programados</Card.Description><Card.Title class="text-3xl">{upcoming.length}</Card.Title></Card.Header><Card.Footer class="text-sm text-muted-foreground">Próximas semanas</Card.Footer></Card.Root>
-		<Card.Root><Card.Header><Card.Description>Por semana</Card.Description><Card.Title class="text-3xl">{r.effective_per_week ?? r.posts_per_week}</Card.Title></Card.Header><Card.Footer class="text-sm text-muted-foreground">{r.ramp_until && r.posts_per_week > 1 ? `Sube a ${r.posts_per_week} el ${shortDate(r.ramp_until)}` : 'Ritmo actual'}</Card.Footer></Card.Root>
-	</div>
+	<div class="dos">
+		<section>
+			<h2>Lo que sigue</h2>
+			<div class="filas">
+				{#each upcoming.slice(0, 5) as u}
+					{@const d = parts(u.at)}
+					<div class="fila"><span class="dia"><strong>{d.day}</strong>{d.dow}, {d.mon}</span><div><b>{u.title}</b><span class="suave">{intentName[u.intent] || u.intent}: {u.keyword}</span></div></div>
+				{:else}
+					<p class="py-3">{r.autopilot ? 'Todavía estoy pensando los próximos temas.' : 'Nada por ahora.'}</p>
+				{/each}
+			</div>
+			{#if upcoming.length}<a class="enlace" href="/dashboard/calendario">Ver {upcoming.length === 1 ? 'el que está' : `los ${upcoming.length}`} en el calendario</a>{/if}
+		</section>
 
-	<div class="grid items-start gap-4 lg:grid-cols-3">
-		<Card.Root class="lg:col-span-2">
-			<Card.Header>
-				<Card.Title>Cola de publicación</Card.Title>
-				<Card.Description>{r.effective_per_week ?? r.posts_per_week} por semana · {upcoming.length} programados</Card.Description>
-			</Card.Header>
-			<Card.Content>
-				<Item.Group>
-					{#each upcoming.slice(0, 4) as u}
-						{@const d = parts(u.at)}
-						<Item.Root variant="outline">
-							<Item.Media variant="icon" class="size-12 flex-col gap-0 text-xs"><span class="uppercase">{d.dow}</span><b class="text-base leading-none">{d.day}</b><span class="uppercase">{d.mon}</span></Item.Media>
-							<Item.Content><Item.Title>{u.title}</Item.Title><Item.Description class="flex flex-wrap items-center gap-2"><Badge variant="secondary">{intentName[u.intent] || u.intent}</Badge>{u.keyword}</Item.Description></Item.Content>
-						</Item.Root>
-					{:else}
-						<p class="text-sm text-muted-foreground">{r.autopilot ? 'La IA planea los próximos temas en cuanto termina cada artículo.' : 'Enciende el piloto automático para que la IA programe tus artículos.'}</p>
-					{/each}
-				</Item.Group>
-			</Card.Content>
-			{#if upcoming.length}<Card.Footer><Button variant="link" href="/dashboard/calendario">Ver los {upcoming.length} en el calendario<ArrowRight /></Button></Card.Footer>{/if}
-		</Card.Root>
-
-		<div class="flex flex-col gap-4">
-			<Card.Root>
-				<Card.Header><Card.Title>{monthName}</Card.Title><Card.Description>{year}</Card.Description></Card.Header>
-				<Card.Content>
-					<div class="grid grid-cols-7 gap-1 text-center text-sm" data-testid="minical">
-						{#each ['L', 'M', 'M', 'J', 'V', 'S', 'D'] as w}<span class="pb-1 text-xs text-muted-foreground">{w}</span>{/each}
-						{#each Array(offset) as _}<span></span>{/each}
-						{#each days as d}<span class="grid h-8 place-items-center rounded-md {marked.includes(d) ? 'bg-primary font-medium text-primary-foreground' : ''}" data-marked={marked.includes(d)}>{d}</span>{/each}
+		<div class="flex flex-col gap-12">
+			<section>
+				<h2>{monthName}</h2>
+				<div class="minical" data-testid="minical">
+					{#each ['L', 'M', 'M', 'J', 'V', 'S', 'D'] as w}<span class="letra">{w}</span>{/each}
+					{#each Array(offset) as _}<span></span>{/each}
+					{#each days as d}<span data-marked={marked.includes(d)}>{d}</span>{/each}
+				</div>
+				<p class="suave mt-3">En rosa, los días con publicación.</p>
+			</section>
+			<section>
+				<h2>En Google</h2>
+				{#if seo?.connected && seo.property && seo.totals}
+					<div class="cifras">
+						<span><strong>{n(seo.totals.clicks)}</strong>clics</span>
+						<span><strong>{n(seo.totals.impressions)}</strong>impresiones</span>
+						<span><strong>{seo.totals.position ? seo.totals.position.toFixed(1) : '—'}</strong>posición media</span>
 					</div>
-				</Card.Content>
-				<Card.Footer class="gap-2 text-sm text-muted-foreground"><span class="size-3 rounded-full bg-primary"></span>Día con publicación</Card.Footer>
-			</Card.Root>
-
-			<Card.Root>
-				<Card.Header><Card.Title>Rendimiento SEO</Card.Title></Card.Header>
-				<Card.Content>
-					{#if seo?.connected && seo.property && seo.totals}
-						<div class="grid grid-cols-3 gap-2 text-center">
-							<div class="flex flex-col"><b class="text-2xl">{n(seo.totals.clicks)}</b><span class="text-xs text-muted-foreground">Clics</span></div>
-							<div class="flex flex-col"><b class="text-2xl">{n(seo.totals.impressions)}</b><span class="text-xs text-muted-foreground">Impresiones</span></div>
-							<div class="flex flex-col"><b class="text-2xl">{seo.totals.position ? '#' + seo.totals.position.toFixed(1) : '—'}</b><span class="text-xs text-muted-foreground">Posición</span></div>
-						</div>
-					{:else}
-						<div class="flex flex-col items-start gap-3">
-							<ChartLine class="size-6 text-muted-foreground" />
-							<p class="text-sm text-muted-foreground">Conecta Google Search Console para ver clics, impresiones y posiciones de cada palabra clave.</p>
-							<Button size="sm" onclick={connectGoogle} disabled={seoBusy}>{seoBusy ? 'Abriendo…' : 'Conectar Search Console'}</Button>
-						</div>
-					{/if}
-				</Card.Content>
-				{#if seo?.connected && seo.property && seo.totals}<Card.Footer><Button variant="link" href="/dashboard/analytics">Ver Analytics<ArrowRight /></Button></Card.Footer>{/if}
-			</Card.Root>
+					<p class="mt-4"><a class="enlace" href="/dashboard/analytics">Ver los últimos 28 días</a></p>
+				{:else}
+					<p class="mt-3 mb-4">Conecta Google Search Console para ver cuánta gente te encuentra y con qué palabras.</p>
+					<Button variant="outline" onclick={connectGoogle} disabled={seoBusy}>{seoBusy ? 'Abriendo…' : 'Conectar Search Console'}</Button>
+				{/if}
+			</section>
 		</div>
 	</div>
 
-	<!-- Último artículo -->
 	{#if latest}
-		<Card.Root class="md:flex-row md:items-center" data-testid="latest">
-			<div class="p-4 md:w-80 md:shrink-0 md:p-6 md:pr-0">
-				{#if latest.has_image}<img class="aspect-video w-full rounded-lg object-cover" src={`/api/articles/${latest.id}/image`} alt="" loading="lazy" />{:else}<div class="grid aspect-video w-full place-items-center rounded-lg bg-muted text-sm text-muted-foreground">{r.images_pending ? 'Creando imagen…' : 'Sin imagen'}</div>{/if}
+		<section class="ultimo mt-8" data-testid="latest">
+			<div>{#if latest.has_image}<img class="foto" src={`/api/articles/${latest.id}/image`} alt="" loading="lazy" />{:else}<span class="sinfoto"><img src="/portada/cruzado.webp" width="760" height="428" alt="Sin imagen" loading="lazy" /></span>{/if}</div>
+			<div>
+				<h2>{latest.title}</h2>
+				<p>{latest.published_at ? `Lo publiqué el ${shortDate(latest.published_at)}. ` : ''}{latest.summary}</p>
+				<div class="flex flex-wrap gap-2"><Button href="{r.blog_base}/{latest.slug}" target="_blank" rel="noopener">Ver en el sitio</Button><Button variant="ghost" href="/dashboard/articulos?abrir={latest.id}">Abrir aquí</Button></div>
 			</div>
-			<div class="flex flex-1 flex-col gap-3">
-				<Card.Header>
-					<div class="flex items-center gap-2"><Badge>Publicado</Badge><span class="text-sm text-muted-foreground">Último artículo</span></div>
-					<Card.Title class="text-xl"><h2>{latest.title}</h2></Card.Title>
-					<Card.Description>{latest.summary}</Card.Description>
-				</Card.Header>
-				<Card.Footer class="gap-2"><Button variant="secondary" size="sm" href="{r.blog_base}/{latest.slug}" target="_blank" rel="noopener">Ver en el sitio</Button><Button variant="outline" size="sm" href="/dashboard/articulos?abrir={latest.id}">Editar</Button></Card.Footer>
-			</div>
-		</Card.Root>
+		</section>
 	{/if}
 {/if}

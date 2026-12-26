@@ -1,8 +1,6 @@
 <script lang="ts">
-	import * as Card from '$lib/components/ui/card/index.js';
 	import * as Alert from '$lib/components/ui/alert/index.js';
 	import { Button } from '$lib/components/ui/button/index.js';
-	import { Badge } from '$lib/components/ui/badge/index.js';
 	import * as Table from '$lib/components/ui/table/index.js';
 	import { Spinner } from '$lib/components/ui/spinner/index.js';
 	import { onMount } from 'svelte';
@@ -72,6 +70,7 @@
 		const max = Math.max(...values, 1);
 		return values.map((v, i) => `${(i / (values.length - 1)) * 100},${30 - (v / max) * 28}`).join(' ');
 	}
+	const fecha = (d?: string) => (d ? new Date(d + 'T12:00').toLocaleDateString('es-MX', { day: 'numeric', month: 'long' }) : '');
 	let t: Totals | undefined, p: Totals | undefined;
 	// En una propiedad de dominio, Google junta varios hosts (con y sin www): si hay más de uno, se muestra el host para no repetir «/».
 	$: multiHost = new Set((data?.pages || []).map((x) => x.page.replace(/^https?:\/\//, '').split('/')[0])).size > 1;
@@ -85,89 +84,70 @@
 		['Impresiones', n(t.impressions), delta(t.impressions, p.impressions), 'Veces que Google te mostró', (data?.series || []).map((x) => x.impressions)],
 		['Clics', n(t.clicks), delta(t.clicks, p.clicks), 'Visitas que llegaron desde Google', (data?.series || []).map((x) => x.clicks)],
 		['CTR', pct(t.ctr), delta(t.ctr, p.ctr, false, false), 'Qué tan seguido hacen clic', []],
-		['Posición media', t.position ? '#' + t.position.toFixed(1) : '—', delta(t.position, p.position, true, false), 'Tu lugar promedio en Google', []]
+		['Posición media', t.position ? t.position.toFixed(1) : '—', delta(t.position, p.position, true, false), 'Tu lugar promedio en Google', []]
 	] as [string, string, { text: string; good: boolean }, string, number[]][] : [];
 </script>
 
-<div class="flex flex-wrap items-start justify-between gap-3">
-	<div>
-		<h1 class="text-2xl font-semibold tracking-tight">Analytics</h1>
-		<p class="text-sm text-muted-foreground">Datos reales de Google Search Console{#if data?.start} · del {data.start} al {data.end}{/if}</p>
-	</div>
+<div class="titulo">
+	<div><h1>Cómo te va en Google</h1><p>{#if data?.start}Del {fecha(data.start)} al {fecha(data.end)}, con datos{:else}Con datos{/if} reales de Google Search Console.</p></div>
 	{#if data?.connected && data.property}
-		<div class="flex gap-2">{#each ['7d', '28d', '90d'] as r}<Button size="sm" variant={range === r ? 'default' : 'secondary'} onclick={() => { range = r; load(); }}>{r}</Button>{/each}</div>
+		<div class="flex gap-2">{#each [['7d', '7 días'], ['28d', '28 días'], ['90d', '90 días']] as [r, name]}<Button size="sm" variant={range === r ? 'default' : 'secondary'} aria-pressed={range === r} onclick={() => { range = r; load(); }}>{name}</Button>{/each}</div>
 	{/if}
 </div>
 {#if notice}<Alert.Root role="status"><Alert.Description>{notice}</Alert.Description></Alert.Root>{/if}
-{#if error}<Alert.Root variant="destructive" role="alert"><Alert.Description>{error}</Alert.Description></Alert.Root>{/if}
+{#if error}<Alert.Root variant="destructive"><Alert.Description>{error}</Alert.Description></Alert.Root>{/if}
 
 {#if loading}
-	<Alert.Root role="status"><Spinner /><Alert.Description>Pidiendo tus datos a Google…</Alert.Description></Alert.Root>
+	<p role="status" class="flex items-center gap-3 font-extrabold"><Spinner class="size-6" />Pidiendo tus datos a Google…</p>
 {:else if data && !data.connected}
-	<Card.Root class="max-w-2xl">
-		<Card.Header>
-			<Card.Title class="text-xl">Conecta Google Search Console</Card.Title>
-			<Card.Description>Así ves cuántas veces Google te muestra, cuántos clics recibes y en qué lugar sales, con los datos reales de Google. Solo lectura: Faro no puede cambiar nada de tu cuenta. Lee la <a class="underline" href="https://www.hyperionmkt.com/faro/privacidad" target="_blank" rel="noopener">política de privacidad</a>.</Card.Description>
-		</Card.Header>
-		<Card.Content class="flex flex-col gap-4">
-			<ul class="list-disc pl-5 text-sm text-muted-foreground"><li>Tu sitio debe estar verificado en <b>search.google.com/search-console</b> con esa cuenta.</li><li>Google tarda unos 2-3 días en reportar, y un sitio nuevo necesita semanas para aparecer.</li></ul>
-			{#if !data.configured}<Alert.Root variant="destructive" role="status"><Alert.Description>Esta función todavía no está configurada en este servidor: faltan las credenciales de Google (ver <code>docs/DATOS.md</code>).</Alert.Description></Alert.Root>{/if}
-		</Card.Content>
-		{#if data.configured}<Card.Footer><Button onclick={connect} disabled={busy}>{busy ? 'Abriendo Google…' : 'Conectar con Google'}</Button></Card.Footer>{/if}
-	</Card.Root>
+	<section class="listo">
+		<h2>Conecta Google Search Console</h2>
+		<p>Así ves cuántas veces te muestra Google, cuántos clics recibes y en qué lugar sales. Es solo lectura: no puedo cambiar nada de tu cuenta. Lee la <a class="enlace" href="https://www.hyperionmkt.com/faro/privacidad" target="_blank" rel="noopener">política de privacidad</a>.</p>
+		<p>Tu sitio debe estar verificado en <b>search.google.com/search-console</b> con esa cuenta. Google tarda de 2 a 3 días en reportar, y un sitio nuevo necesita semanas para aparecer.</p>
+		{#if data.configured}<Button class="mt-6" onclick={connect} disabled={busy}>{busy ? 'Abriendo Google…' : 'Conectar con Google'}</Button>
+		{:else}<p><b>Todavía no se puede:</b> faltan las credenciales de Google en este servidor (ver <code>docs/DATOS.md</code>).</p>{/if}
+	</section>
 {:else if data && !data.property}
-	<Card.Root class="max-w-2xl">
-		<Card.Content><Alert.Root variant="destructive" role="alert"><Alert.Description>{data.error}</Alert.Description></Alert.Root></Card.Content>
-		<Card.Footer class="gap-2"><Button onclick={connect} disabled={busy}>Conectar otra cuenta</Button><Button variant="outline" onclick={disconnect} disabled={busy}>Desconectar</Button></Card.Footer>
-	</Card.Root>
+	<Alert.Root variant="destructive"><Alert.Description>{data.error}</Alert.Description></Alert.Root>
+	<div class="flex flex-wrap gap-2"><Button onclick={connect} disabled={busy}>Conectar otra cuenta</Button><Button variant="ghost" onclick={disconnect} disabled={busy}>Desconectar</Button></div>
 {:else if data}
-	<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+	<div class="google">
 		{#each cards as [label, value, d, hint, series]}
-			<Card.Root>
-				<Card.Header>
-					<Card.Description>{label}</Card.Description>
-					<Card.Title class="text-3xl">{value}</Card.Title>
-					<span class="text-xs {d.good ? '' : 'text-destructive'}">{d.text} <span class="text-muted-foreground">vs periodo anterior</span></span>
-				</Card.Header>
-				<Card.Content>
-					{#if series.length > 1}<svg viewBox="0 0 100 32" preserveAspectRatio="none" class="h-9 w-full text-primary" aria-hidden="true"><polyline points={spark(series)} fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke" /></svg>{:else}<span class="text-xs text-muted-foreground">{hint}</span>{/if}
-				</Card.Content>
-			</Card.Root>
+			<div>
+				<b>{label}</b>
+				<strong>{value}</strong>
+				<span>{d.text} {d.text.includes('%') ? 'contra el periodo anterior' : ''}</span>
+				{#if series.length > 1}<svg viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true"><polyline points={spark(series)} fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" /></svg>{:else}<p class="suave mt-3">{hint}</p>{/if}
+			</div>
 		{/each}
 	</div>
 	{#if !(data.totals?.impressions)}
-		<Alert.Root>
+		<Alert.Root role="status">
 			<Alert.Title>La conexión funciona, pero Google no reporta impresiones en este periodo.</Alert.Title>
 			<Alert.Description>
 				{#if data.history && data.history.days_with_data > 0}
-					Google sí tiene datos de este sitio: {data.history.days_with_data} días entre el {data.history.first} y el {data.history.last}. Prueba con otro periodo (90d).
+					Google sí tiene datos de este sitio: {data.history.days_with_data} días entre el {data.history.first} y el {data.history.last}. Prueba con 90 días.
 				{:else}
-					En los últimos 16 meses Google no tiene ni una impresión registrada para <b>{data.property}</b>. Es lo normal si la propiedad se verificó hace poco, si el sitio es nuevo o si todavía casi no sale en búsquedas: Search Console empieza a llenarse uno o dos días después de verificar y un sitio nuevo tarda semanas en aparecer. Faro consulta a Google en vivo cada hora, así que los números aparecerán solos.
+					En los últimos 16 meses Google no tiene ni una impresión registrada para <b>{data.property}</b>. Es lo normal si la propiedad se verificó hace poco, si el sitio es nuevo o si todavía casi no sale en búsquedas: Search Console empieza a llenarse uno o dos días después de verificar y un sitio nuevo tarda semanas en aparecer. Consulto a Google cada hora, así que los números aparecerán solos.
 				{/if}
 			</Alert.Description>
 		</Alert.Root>
 	{/if}
-	<Card.Root>
-		<Card.Header><Card.Title>Palabras con las que te encuentran</Card.Title></Card.Header>
-		<Card.Content>
-			<Table.Root>
-				<Table.Header><Table.Row><Table.Head>Búsqueda</Table.Head><Table.Head class="text-right">Clics</Table.Head><Table.Head class="text-right">Impresiones</Table.Head><Table.Head class="text-right">CTR</Table.Head><Table.Head class="text-right">Posición</Table.Head></Table.Row></Table.Header>
-				<Table.Body>
-					{#each data.queries || [] as q}<Table.Row><Table.Cell>{q.query}</Table.Cell><Table.Cell class="text-right tabular-nums">{n(q.clicks)}</Table.Cell><Table.Cell class="text-right tabular-nums">{n(q.impressions)}</Table.Cell><Table.Cell class="text-right tabular-nums">{pct(q.ctr)}</Table.Cell><Table.Cell class="text-right tabular-nums">#{q.position.toFixed(1)}</Table.Cell></Table.Row>{:else}<Table.Row><Table.Cell colspan={5} class="text-muted-foreground">Sin datos todavía.</Table.Cell></Table.Row>{/each}
-				</Table.Body>
-			</Table.Root>
-		</Card.Content>
-	</Card.Root>
-	<Card.Root>
-		<Card.Header><Card.Title>Páginas más vistas en Google</Card.Title></Card.Header>
-		<Card.Content>
-			<Table.Root>
-				<Table.Header><Table.Row><Table.Head>Página</Table.Head><Table.Head class="text-right">Clics</Table.Head><Table.Head class="text-right">Impresiones</Table.Head><Table.Head class="text-right">CTR</Table.Head><Table.Head class="text-right">Posición</Table.Head></Table.Row></Table.Header>
-				<Table.Body>
-					{#each data.pages || [] as q}<Table.Row><Table.Cell>{pageLabel(q.page, multiHost)}</Table.Cell><Table.Cell class="text-right tabular-nums">{n(q.clicks)}</Table.Cell><Table.Cell class="text-right tabular-nums">{n(q.impressions)}</Table.Cell><Table.Cell class="text-right tabular-nums">{pct(q.ctr)}</Table.Cell><Table.Cell class="text-right tabular-nums">#{q.position.toFixed(1)}</Table.Cell></Table.Row>{:else}<Table.Row><Table.Cell colspan={5} class="text-muted-foreground">Sin datos todavía.</Table.Cell></Table.Row>{/each}
-				</Table.Body>
-			</Table.Root>
-		</Card.Content>
-	</Card.Root>
-	<p class="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">Propiedad: {data.property} · <Button variant="outline" size="sm" onclick={disconnect} disabled={busy}>Desconectar Google</Button></p>
+	<section class="seccion">
+		<h2>Con qué palabras te encuentran</h2>
+		<Table.Root class="mt-3"><Table.Header><Table.Row><Table.Head>Búsqueda</Table.Head><Table.Head class="text-right">Clics</Table.Head><Table.Head class="text-right">Impresiones</Table.Head><Table.Head class="text-right">CTR</Table.Head><Table.Head class="text-right">Posición</Table.Head></Table.Row></Table.Header>
+			<Table.Body>
+				{#each data.queries || [] as q}<Table.Row><Table.Cell class="font-extrabold">{q.query}</Table.Cell><Table.Cell class="text-right">{n(q.clicks)}</Table.Cell><Table.Cell class="text-right">{n(q.impressions)}</Table.Cell><Table.Cell class="text-right">{pct(q.ctr)}</Table.Cell><Table.Cell class="text-right">{q.position.toFixed(1)}</Table.Cell></Table.Row>{:else}<Table.Row><Table.Cell colspan={5}>Sin datos todavía.</Table.Cell></Table.Row>{/each}
+			</Table.Body>
+		</Table.Root>
+	</section>
+	<section class="seccion">
+		<h2>Tus páginas más vistas en Google</h2>
+		<Table.Root class="mt-3"><Table.Header><Table.Row><Table.Head>Página</Table.Head><Table.Head class="text-right">Clics</Table.Head><Table.Head class="text-right">Impresiones</Table.Head><Table.Head class="text-right">CTR</Table.Head><Table.Head class="text-right">Posición</Table.Head></Table.Row></Table.Header>
+			<Table.Body>
+				{#each data.pages || [] as q}<Table.Row><Table.Cell class="font-extrabold">{pageLabel(q.page, multiHost)}</Table.Cell><Table.Cell class="text-right">{n(q.clicks)}</Table.Cell><Table.Cell class="text-right">{n(q.impressions)}</Table.Cell><Table.Cell class="text-right">{pct(q.ctr)}</Table.Cell><Table.Cell class="text-right">{q.position.toFixed(1)}</Table.Cell></Table.Row>{:else}<Table.Row><Table.Cell colspan={5}>Sin datos todavía.</Table.Cell></Table.Row>{/each}
+			</Table.Body>
+		</Table.Root>
+	</section>
+	<p class="suave flex flex-wrap items-center gap-3">Propiedad: {data.property}<Button variant="ghost" size="sm" onclick={disconnect} disabled={busy}>Desconectar Google</Button></p>
 {/if}

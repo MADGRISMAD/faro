@@ -3,7 +3,7 @@
 Hay tres superficies y no se mezclan:
 
 - **Portada** (`frontend/src/routes/+page.svelte`): el mundo de la mascota, descrito aquí.
-- **Panel** (`/dashboard`): shadcn-svelte oscuro, sin personalizar.
+- **Panel** (`/dashboard`, acceso y asistente): el mismo mundo de la portada, en claro. Ver «Panel» al final.
 - **Blog público de los clientes**: claro y neutro; el diseño es del cliente.
 
 ## Portada
@@ -23,3 +23,15 @@ Hay tres superficies y no se mezclan:
 **Contenido.** Solo artículos reales con su enlace y fecha. Hyperion y Caresia se presentan como negocios de la casa, no como clientes. Las fotos son de ambiente y se dice. Sin cifras de visitas inventadas.
 
 **No.** Antetítulos, pasos numerados, tarjetas con icono, degradados.
+
+## Panel
+
+Todo está en `frontend/src/lib/panel.css`, colgado de `html:has(.panel)`: así lo heredan los diálogos y el menú del celular, y el blog público no se entera. Los componentes de shadcn se visten desde ahí por `data-slot`; no se editan sus archivos, porque el blog también los usa.
+
+- **Barra lateral rosa** con la mascota apoyada en una hoja que dice su estado real (escribiendo, próximo artículo, en pausa).
+- **`Mostrador.svelte`**: acceso, alta del sitio, lectura, fallo y asistente. Pantalla rosa, hoja blanca, mascota apoyada en ella; se asombra con los errores.
+- **Sin tarjetas por reflejo.** Listas con líneas de 3 px (`.filas`), fichas de nombre, contenido y acción (`.ficha`). Un solo bloque de color por pantalla (`.turno`, `.listo`) para lo que toca hacer.
+- **Cifras en una frase** en Inicio; en Analytics, en línea y sin caja.
+- **Estados:** publicado rosa, borrador blanco con orilla rosa, planeado palo, escribiendo tinta. Los errores van en tinta, para no confundirse con el rosa de marca.
+- **Calendario:** cuadrícula en escritorio; en celular, solo los días que tienen algo.
+- **Enlaces sobre palo** en rosa hondo, por contraste.

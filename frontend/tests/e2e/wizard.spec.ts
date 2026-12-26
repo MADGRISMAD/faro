@@ -22,7 +22,7 @@ test('asistente de Brand DNA: la IA sugiere, el cliente ajusta y solo al confirm
 	await page.goto(`${panel}/dashboard`);
 	await expect(page.getByRole('heading', { name: 'Tu negocio' })).toBeVisible();
 	await expect(page.locator('[data-slot="sidebar"]')).toHaveCount(0); // en la primera vez no hay panel: solo el asistente
-	await expect(page.getByText('Sugerido por la IA')).toBeVisible();
+	await expect(page.getByText('Esto entendí de')).toBeVisible();
 	await page.screenshot({ path: '../screenshots/wizard-1.png', fullPage: true });
 	await page.locator('textarea').first().fill('Taller mecánico familiar con 20 años en Tijuana.');
 	await page.getByRole('button', { name: 'Se ve bien, continuar' }).click();
@@ -49,7 +49,7 @@ test('asistente de Brand DNA: la IA sugiere, el cliente ajusta y solo al confirm
 	expect(saved.brand_confirmed).toBe(true);
 	expect(saved.research.business).toBe('Taller mecánico familiar con 20 años en Tijuana.'); // lo que editó el cliente
 	expect(saved.research.topics).toHaveLength(4); // el tema que quitó ya no está
-	await expect(page.getByText('Escribiendo ahora').or(page.getByText('Próxima publicación')).first()).toBeVisible({ timeout: 30000 });
+	await expect(page.getByRole('heading', { level: 1, name: /Estoy escribiendo|Tu próximo artículo sale/ })).toBeVisible({ timeout: 30000 });
 	// la página de inicio ya con la cola, el calendario y el primer artículo escrito por la IA
 	await page.setViewportSize({ width: 1440, height: 900 });
 	await expect(page.getByRole('link', { name: 'Ver borrador' })).toBeVisible({ timeout: 40000 }); // el texto simulado es corto: queda en borrador, como debe
@@ -64,7 +64,7 @@ test('asistente de Brand DNA: la IA sugiere, el cliente ajusta y solo al confirm
 	await page.waitForTimeout(2500);
 	await page.screenshot({ path: '/tmp/wiz-debug.png', fullPage: true });
 	await expect(page.getByTestId('latest')).toBeVisible({ timeout: 20000 });
-	await expect(page.locator('[data-slot="item"]').first()).toBeVisible();
+	await expect(page.locator('.fila').first()).toBeVisible();
 	await expect(page.locator('[data-testid="minical"] [data-marked="true"]').first()).toBeVisible();
 	await page.screenshot({ path: '../screenshots/panel-inicio-completo.png', fullPage: true });
 });

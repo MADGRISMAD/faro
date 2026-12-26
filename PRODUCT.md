@@ -54,7 +54,7 @@ Faro by Hyperion mantiene el blog de un negocio. El dueño pega la dirección de
 
 - Nombre: «Faro by Hyperion», con «by Hyperion» en pequeño.
 - Español de México, de tú, claro y sin tecnicismos de SEO.
-- El panel usa shadcn-svelte sin personalizar, en oscuro, por decisión de Manuel (2026-10-31). El blog público va en claro. Cambiarlo requiere que él lo pida.
+- El panel lleva el mundo rosa y blanco de la mascota, igual que la portada, por decisión de Manuel (2026-12-26; reemplaza el shadcn oscuro del 2026-10-31). El blog público va en claro y neutral: es de los clientes.
 
 ## Evidence on Hand
 

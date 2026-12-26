@@ -1,9 +1,8 @@
 <script lang="ts">
-	import * as Card from '$lib/components/ui/card/index.js';
 	import * as Alert from '$lib/components/ui/alert/index.js';
 	import * as Tabs from '$lib/components/ui/tabs/index.js';
 	import { Button } from '$lib/components/ui/button/index.js';
-	import { Badge } from '$lib/components/ui/badge/index.js';
+	import { ChevronDown } from '@lucide/svelte';
 	import { api } from '#lib/api';
 	import { research, siteId, refreshSite } from '#lib/app';
 
@@ -97,87 +96,75 @@
 	}
 </script>
 
-<div>
-	<h1 class="text-2xl font-semibold tracking-tight">Conectar mi sitio</h1>
-	<p class="text-sm text-muted-foreground">Tu blog ya está publicado. Aquí eliges cómo llega a {domain}.</p>
-</div>
+<div class="titulo"><div><h1>{r?.connected ? 'Tu sitio está conectado' : 'Conecta tu sitio'}</h1><p>{#if r?.connected}Tus artículos salen en <a class="enlace" href={r.blog_base}>{r.blog_base}</a>.{:else}Falta decidir cómo llega tu blog a {domain}.{/if}</p></div></div>
 
-{#if r?.connected}
-	<Alert.Root role="status"><Alert.Title>Conectado.</Alert.Title><Alert.Description>Tus artículos salen en <a class="underline" href={r.blog_base}>{r.blog_base}</a>.</Alert.Description></Alert.Root>
-{/if}
+<section class="listo">
+	<h2>Tu blog ya existe</h2>
+	<p>Está publicado en esta dirección. Lo más rápido es agregar un enlace «Blog» en el menú de tu sitio que apunte aquí; no instalas nada.</p>
+	<span class="direccion">{r?.hosted_url}</span>
+	<div class="flex flex-wrap gap-2">
+		<Button onclick={() => copy('hosted', r?.hosted_url || '')}>{copied === 'hosted' ? 'Copiado' : 'Copiar dirección'}</Button>
+		<Button variant="ghost" href={r?.hosted_url} target="_blank" rel="noopener">Ver mi blog</Button>
+	</div>
+</section>
 
-<Card.Root>
-	<Card.Header>
-		<Card.Title class="flex items-center gap-2">1 · Tu blog ya existe <Badge>Listo</Badge></Card.Title>
-		<Card.Description>Está publicado en una dirección de Faro. No necesitas instalar nada: agrega un enlace «Blog» en el menú de tu sitio que apunte aquí.</Card.Description>
-	</Card.Header>
-	<Card.Content><pre class="overflow-x-auto rounded-lg bg-muted p-4 font-mono text-sm">{r?.hosted_url}</pre></Card.Content>
-	<Card.Footer class="flex-wrap gap-2">
-		<Button size="sm" href={r?.hosted_url} target="_blank" rel="noopener">Ver mi blog</Button>
-		<Button variant="secondary" size="sm" onclick={() => copy('hosted', r?.hosted_url || '')}>{copied === 'hosted' ? 'Copiado' : 'Copiar dirección'}</Button>
-	</Card.Footer>
-</Card.Root>
-
-<Card.Root>
-	<Card.Header>
-		<Card.Title class="flex items-center gap-2">2 · Con tu propio diseño <Badge variant="secondary">Recomendado</Badge></Card.Title>
-		<Card.Description>Faro solo entrega los datos (texto, imagen y SEO ya listos) y tu sitio los pinta como quiera. Es la mejor opción si ya tienes diseño: tus artículos viven en <b class="text-foreground">{r?.canonical_url}{r?.blog_prefix}</b> con tu estilo.</Card.Description>
-	</Card.Header>
-	<Card.Content class="flex flex-col gap-4">
-		<pre class="overflow-x-auto rounded-lg bg-muted p-4 font-mono text-sm">GET https://{faro}/api/v1/{domain}/posts
+<section class="seccion">
+	<h2>¿Lo quieres dentro de {domain}?</h2>
+	<p>Así el prestigio en Google se queda en tu sitio. Estas opciones las hace quien le mueve a tu página.</p>
+	<div class="filas">
+		<details class="opcion" name="conectar">
+			<summary><span>Con tu propio diseño<small>La mejor si tu sitio ya tiene su estilo. Yo entrego texto, imagen y SEO; tu página los pinta.</small></span><ChevronDown /></summary>
+			<div>
+				<p>Tus artículos viven en <b>{r?.canonical_url}{r?.blog_prefix}</b> con tu estilo.</p>
+				<pre class="codigo">GET https://{faro}/api/v1/{domain}/posts
 GET https://{faro}/api/v1/{domain}/posts/{'{slug}'}</pre>
-		<p class="text-sm text-muted-foreground">Cada artículo trae <code>title</code>, <code>summary</code>, <code>image</code> (url, alt, tamaño), <code>content</code> estructurado, <code>html</code> listo para insertar, <code>seo</code>, <code>canonical</code> y <code>jsonld</code>. Es contenido público con CORS abierto.</p>
-		<h3 class="font-medium">Ejemplo para Next.js</h3>
-		<pre class="overflow-x-auto rounded-lg bg-muted p-4 font-mono text-sm">{nextLib}</pre>
-		<div><Button variant="secondary" size="sm" onclick={() => copy('lib', nextLib)}>{copied === 'lib' ? 'Copiado' : 'Copiar lib/faro.js'}</Button></div>
-		<pre class="overflow-x-auto rounded-lg bg-muted p-4 font-mono text-sm">{nextPage}</pre>
-		{#if result}<Alert.Root variant={result.connected ? 'default' : 'destructive'} role="status"><Alert.Description>{result.connected ? 'Conectado: tu sitio ya sirve el blog.' : result.reason}</Alert.Description></Alert.Root>{/if}
-	</Card.Content>
-	<Card.Footer class="flex-wrap gap-2">
-		<Button variant="secondary" size="sm" onclick={() => copy('page', nextPage)}>{copied === 'page' ? 'Copiado' : 'Copiar página del artículo'}</Button>
-		<Button size="sm" onclick={verify} disabled={busy}>{busy ? 'Comprobando…' : 'Verificar conexión'}</Button>
-	</Card.Footer>
-</Card.Root>
-
-<Card.Root>
-	<Card.Header>
-		<Card.Title class="flex items-center gap-2">3 · Faro sirve la página en tu dominio <Badge variant="secondary">Sin escribir código de página</Badge></Card.Title>
-		<Card.Description>Así tus artículos viven en <b class="text-foreground">{r?.canonical_url}{r?.blog_prefix}</b> y el prestigio de Google se queda en tu sitio. Tu servidor debe enviar esa ruta a Faro.</Card.Description>
-	</Card.Header>
-	<Card.Content class="flex flex-col gap-4">
-		{#if names[platform]}
-			<Alert.Root>
-				<Alert.Description>Detectamos que tu sitio usa <b>{names[platform]}</b>.
-					{#if closed.includes(platform)}
-						En {names[platform]} no se puede enviar una ruta a otro servidor. Usa la opción 1 (enlace en tu menú) o la 3 (widget), o pon Cloudflare delante de tu dominio y usa su receta de abajo.
-					{:else}
-						Te mostramos primero la receta que le corresponde.
-					{/if}
-				</Alert.Description>
-			</Alert.Root>
-		{/if}
-		<Tabs.Root bind:value={recipe}>
-			<Tabs.List class="h-auto flex-wrap">
-				{#each [['nextjs', 'Next.js / Vercel'], ['netlify', 'Netlify'], ['nginx', 'Nginx'], ['caddy', 'Caddy'], ['cloudflare', 'Cloudflare'], ['apache', 'Apache']] as [id, label]}
-					<Tabs.Trigger value={id}>{label}</Tabs.Trigger>
-				{/each}
-			</Tabs.List>
-		</Tabs.Root>
-		<pre class="overflow-x-auto rounded-lg bg-muted p-4 font-mono text-sm">{recipes[recipe]}</pre>
-		{#if result}<Alert.Root variant={result.connected ? 'default' : 'destructive'} role="status"><Alert.Description>{result.connected ? 'Conectado: tu sitio ya sirve el blog.' : result.reason}</Alert.Description></Alert.Root>{/if}
-		<p class="text-sm text-muted-foreground">¿Tu blog vive en otra ruta o subdominio? Cámbialo en <a class="underline" href="/dashboard/ajustes">Ajustes</a>.</p>
-	</Card.Content>
-	<Card.Footer class="flex-wrap gap-2">
-		<Button variant="secondary" size="sm" onclick={() => copy('recipe', recipes[recipe])}>{copied === 'recipe' ? 'Copiado' : 'Copiar receta'}</Button>
-		<Button size="sm" onclick={verify} disabled={busy}>{busy ? 'Comprobando…' : 'Verificar conexión'}</Button>
-	</Card.Footer>
-</Card.Root>
-
-<Card.Root>
-	<Card.Header>
-		<Card.Title>4 · Lista de artículos dentro de una página tuya</Card.Title>
-		<Card.Description>Pega este código en una página de tu sitio (en WordPress, Wix, Shopify o Webflow, en un bloque «HTML personalizado»). Muestra tus artículos; al abrirlos se leen en {r?.connected ? 'tu dominio' : 'tu blog alojado, hasta que conectes tu dominio'}.</Card.Description>
-	</Card.Header>
-	<Card.Content><pre class="overflow-x-auto rounded-lg bg-muted p-4 font-mono text-sm">{widget}</pre></Card.Content>
-	<Card.Footer><Button variant="secondary" size="sm" onclick={() => copy('widget', widget)}>{copied === 'widget' ? 'Copiado' : 'Copiar código'}</Button></Card.Footer>
-</Card.Root>
+				<p>Cada artículo trae <code>title</code>, <code>summary</code>, <code>image</code> (url, alt, tamaño), <code>content</code> estructurado, <code>html</code> listo para insertar, <code>seo</code>, <code>canonical</code> y <code>jsonld</code>. Es contenido público con CORS abierto.</p>
+				<h3>Ejemplo para Next.js</h3>
+				<pre class="codigo">{nextLib}</pre>
+				<Button variant="secondary" size="sm" onclick={() => copy('lib', nextLib)}>{copied === 'lib' ? 'Copiado' : 'Copiar lib/faro.js'}</Button>
+				<pre class="codigo">{nextPage}</pre>
+				<Button variant="secondary" size="sm" onclick={() => copy('page', nextPage)}>{copied === 'page' ? 'Copiado' : 'Copiar página del artículo'}</Button>
+				{#if result}<Alert.Root variant={result.connected ? 'default' : 'destructive'} role="status"><Alert.Description>{result.connected ? 'Conectado: tu sitio ya sirve el blog.' : result.reason}</Alert.Description></Alert.Root>{/if}
+				<Button onclick={verify} disabled={busy}>{busy ? 'Comprobando…' : 'Verificar conexión'}</Button>
+			</div>
+		</details>
+		<details class="opcion" name="conectar">
+			<summary><span>Yo pongo la página en tu dominio<small>Sin programar la página. Tu servidor solo me envía la ruta {path}.</small></span><ChevronDown /></summary>
+			<div>
+				{#if names[platform]}
+					<Alert.Root role="note">
+						<Alert.Description>Detecté que tu sitio usa <b>{names[platform]}</b>.
+							{#if closed.includes(platform)}
+								En {names[platform]} no se puede enviar una ruta a otro servidor. Usa el enlace en tu menú o la lista de artículos de abajo, o pon Cloudflare delante de tu dominio y usa su receta.
+							{:else}
+								Te muestro primero la receta que le corresponde.
+							{/if}
+						</Alert.Description>
+					</Alert.Root>
+				{/if}
+				<Tabs.Root bind:value={recipe}>
+					<Tabs.List class="h-auto flex-wrap rounded-3xl!">
+						{#each [['nextjs', 'Next.js / Vercel'], ['netlify', 'Netlify'], ['nginx', 'Nginx'], ['caddy', 'Caddy'], ['cloudflare', 'Cloudflare'], ['apache', 'Apache']] as [id, label]}
+							<Tabs.Trigger value={id}>{label}</Tabs.Trigger>
+						{/each}
+					</Tabs.List>
+				</Tabs.Root>
+				<pre class="codigo">{recipes[recipe]}</pre>
+				<p>¿Tu blog vive en otra ruta o subdominio? Cámbialo en <a class="enlace" href="/dashboard/ajustes">Ajustes</a>.</p>
+				{#if result}<Alert.Root variant={result.connected ? 'default' : 'destructive'} role="status"><Alert.Description>{result.connected ? 'Conectado: tu sitio ya sirve el blog.' : result.reason}</Alert.Description></Alert.Root>{/if}
+				<div class="flex flex-wrap gap-2">
+					<Button onclick={verify} disabled={busy}>{busy ? 'Comprobando…' : 'Verificar conexión'}</Button>
+					<Button variant="secondary" onclick={() => copy('recipe', recipes[recipe])}>{copied === 'recipe' ? 'Copiado' : 'Copiar receta'}</Button>
+				</div>
+			</div>
+		</details>
+		<details class="opcion" name="conectar">
+			<summary><span>Una lista de artículos en una página tuya<small>Para WordPress, Wix, Shopify o Webflow: pegas un código en un bloque «HTML personalizado».</small></span><ChevronDown /></summary>
+			<div>
+				<p>Muestra tus artículos; al abrirlos se leen en {r?.connected ? 'tu dominio' : 'tu blog alojado, hasta que conectes tu dominio'}.</p>
+				<pre class="codigo">{widget}</pre>
+				<Button onclick={() => copy('widget', widget)}>{copied === 'widget' ? 'Copiado' : 'Copiar código'}</Button>
+			</div>
+		</details>
+	</div>
+</section>
