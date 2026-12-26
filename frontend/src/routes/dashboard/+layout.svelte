@@ -21,7 +21,10 @@
 
 	onMount(() => {
 		here();
-		if (new URLSearchParams(location.search).get('modo') === 'entrar') initialMode = 'login'; // viene del botón «Iniciar sesión» de la portada
+		const params = new URLSearchParams(location.search);
+		if (params.get('modo') === 'entrar') initialMode = 'login'; // viene del botón «Entrar» de la portada
+		url = params.get('sitio')?.slice(0, 300) ?? ''; // la dirección que pegó en la portada
+		if (url) addingSite.set(true);
 		boot();
 		// al volver a la pestaña se ve al momento lo que el autopiloto hizo mientras tanto (artículos y portadas)
 		document.addEventListener('visibilitychange', onVisible);
